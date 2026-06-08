@@ -17,10 +17,6 @@
   - `dotnet build apps/api/QueryLens.Api/QueryLens.Api.csproj`
   - `dotnet test apps/api/QueryLens.Api.Tests/QueryLens.Api.Tests.csproj`
 - Run `cd apps/web && npm install && npm run build`.
-- Create GitHub repository if it does not exist:
-  - `gh repo create IuryFredson/querylens --public --source . --remote origin --push`
-- Open a pull request after pushing:
-  - `gh pr create --fill`
+- Review frontend dependency audit. Current Angular 18/dev-tooling dependencies report high vulnerabilities that require a breaking upgrade to Angular 21 via `npm audit fix --force`.
 - Replace demo metrics provider with SQL Server DMV collection.
 - Add persistent storage for safe connection profile metadata.
-
