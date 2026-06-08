@@ -1,0 +1,45 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: querylens-sqlserver
+    environment:
+      ACCEPT_EULA: ${ACCEPT_EULA:-Y}
+      MSSQL_SA_PASSWORD: ${SA_PASSWORD:-Your_strong_password123}
+    ports:
+      - "${QUERYLENS_SQLSERVER_PORT:-14333}:1433"
+    volumes:
+      - querylens-sqlserver-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -C -Q \"SELECT 1\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/QueryLens.Api/Dockerfile
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      QUERYLENS_SQLSERVER_HOST: sqlserver
+      QUERYLENS_SQLSERVER_PORT: 1433
+      QUERYLENS_SQLSERVER_DATABASE: ${QUERYLENS_SQLSERVER_DATABASE:-QueryLensDemo}
+      QUERYLENS_SQLSERVER_USER: ${QUERYLENS_SQLSERVER_USER:-sa}
+      QUERYLENS_SQLSERVER_PASSWORD: ${QUERYLENS_SQLSERVER_PASSWORD:-Your_strong_password123}
+    ports:
+      - "5088:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+
+  web:
+    build:
+      context: apps/web
+    ports:
+      - "4200:80"
+    depends_on:
+      - api
+
+volumes:
+  querylens-sqlserver-data:
+
