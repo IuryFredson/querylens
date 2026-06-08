@@ -1,0 +1,125 @@
+<main class="shell">
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">SQL Server observability</p>
+      <h1>QueryLens</h1>
+    </div>
+    <button type="button" (click)="refresh()">Refresh</button>
+  </header>
+
+  <section *ngIf="loading" class="state">Loading metrics...</section>
+  <section *ngIf="error" class="state error">{{ error }}</section>
+
+  <ng-container *ngIf="dashboard as data">
+    <section class="summary" aria-label="Dashboard summary">
+      <article>
+        <span>Slow queries</span>
+        <strong>{{ data.topSlowQueries.length }}</strong>
+      </article>
+      <article>
+        <span>Tracked tables</span>
+        <strong>{{ data.largestTables.length }}</strong>
+      </article>
+      <article>
+        <span>Indexes</span>
+        <strong>{{ data.indexes.length }}</strong>
+      </article>
+      <article>
+        <span>Recommendations</span>
+        <strong>{{ data.recommendations.length }}</strong>
+      </article>
+    </section>
+
+    <section class="grid">
+      <div class="panel chart-panel">
+        <div class="panel-title">
+          <h2>Query latency</h2>
+          <span>Average vs max duration</span>
+        </div>
+        <div class="chart-box">
+          <canvas #durationChart></canvas>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">
+          <h2>Recommendations</h2>
+          <span>Rule-based findings</span>
+        </div>
+        <ul class="recommendations">
+          <li *ngFor="let item of data.recommendations; trackBy: trackByRecommendation">
+            <span class="severity" [class.high]="item.severity === 'High'">{{ item.severity }}</span>
+            <div>
+              <strong>{{ item.title }}</strong>
+              <p>{{ item.detail }}</p>
+              <small>{{ item.tableName }} <span *ngIf="item.queryHash">/ {{ item.queryHash }}</span></small>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title">
+        <h2>Top slow queries</h2>
+        <span>Sorted by average duration</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Hash</th>
+              <th>Table</th>
+              <th>Executions</th>
+              <th>Avg ms</th>
+              <th>Max ms</th>
+              <th>Scan</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let query of data.topSlowQueries; trackBy: trackByHash">
+              <td>{{ query.queryHash }}</td>
+              <td>{{ query.tableName }}</td>
+              <td>{{ formatNumber(query.executionCount) }}</td>
+              <td>{{ query.averageDurationMs | number: '1.1-1' }}</td>
+              <td>{{ query.maxDurationMs | number: '1.1-1' }}</td>
+              <td>{{ query.usesFullScan ? 'Yes' : 'No' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="panel">
+        <div class="panel-title">
+          <h2>Largest tables</h2>
+          <span>Rows and storage</span>
+        </div>
+        <ul class="tables">
+          <li *ngFor="let table of data.largestTables">
+            <div>
+              <strong>{{ table.schemaName }}.{{ table.tableName }}</strong>
+              <span>{{ formatNumber(table.rowCount) }} rows</span>
+            </div>
+            <small>{{ table.usedMb }} MB used / {{ table.reservedMb }} MB reserved</small>
+          </li>
+        </ul>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">
+          <h2>Index inventory</h2>
+          <span>Current key columns</span>
+        </div>
+        <ul class="indexes">
+          <li *ngFor="let index of data.indexes; trackBy: trackByIndex">
+            <strong>{{ index.tableName }}.{{ index.indexName }}</strong>
+            <span>{{ index.keyColumns.join(', ') }}{{ index.isUnique ? ' / unique' : '' }}</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+  </ng-container>
+</main>
+
